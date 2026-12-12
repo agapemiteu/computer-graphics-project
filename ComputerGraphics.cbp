@@ -2,11 +2,11 @@
 <CodeBlocks_project_file>
   <FileVersion major="1" minor="6" />
   <Project>
-    <Option title="RasterLab" />
+    <Option title="ComputerGraphics" />
     <Option compiler="gcc" />
     <Build>
       <Target title="Debug">
-        <Option output="bin/RasterLab" prefix_auto="1" extension_auto="1" />
+        <Option output="bin/ComputerGraphics" prefix_auto="1" extension_auto="1" />
         <Option object_output="obj/" />
         <Option type="1" />
         <Option compiler="gcc" />

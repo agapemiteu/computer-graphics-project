@@ -29,7 +29,6 @@ Scene task6();
 Scene task7();
 Scene task8();
 Scene task9();
-struct Entry { const char* title; Scene (*run)(); };
-const std::vector<Entry>& menu();
+Scene demo(int number);
 void render(const Scene& scene);
 }
