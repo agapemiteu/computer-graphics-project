@@ -24,7 +24,7 @@ void key(unsigned char k, int, int) {
     if (k == 27) { glutLeaveMainLoop(); return; }
     try {
         if (k == 'c' || k == 'C') scene.clear();
-        else if (k >= '1' && k <= '9') scene = demo(k-'0');
+        else if (k >= '1' && k <= '9') scene = raster::demo(k-'0');
         else return;
         glutSetWindowTitle("Computer Graphics | 1-9 demos, C clear, Esc exit");
     } catch (const std::exception& error) {
