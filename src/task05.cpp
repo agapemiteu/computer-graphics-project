@@ -19,7 +19,8 @@ Scene shape(const Pixels& vertices, Algorithm algorithm) {
     auto path=perimeter(vertices,algorithm);
     std::cout << (algorithm==Algorithm::DDA?"DDA":"Bresenham") << " polygon: "
               << vertices.size() << " vertices, " << path.size() << " perimeter pixels\n";
-    return algorithm==Algorithm::DDA?Scene{{path,.2f,.9f,.8f}}:Scene{{path,1,.65f,.2f}};
+    if(algorithm==Algorithm::DDA) return {{path,.2f,.9f,.8f}};
+    return {{path,1,.65f,.2f}};
 }
 Scene shapeExample(int number, Algorithm algorithm) {
     if(number==1) return shape({{50,50},{150,50},{100,130}},algorithm);

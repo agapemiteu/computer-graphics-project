@@ -22,7 +22,8 @@ Scene styledRectangle(Algorithm algorithm, Style style, int dash, int gap) {
               << path.size()-pixels.size() << " omitted.\n";
     if(style!=Style::Solid)
         std::cout << "On/off pattern: " << (style==Style::Dotted?1:dash) << '/' << (style==Style::Dotted?3:gap) << '\n';
-    return algorithm==Algorithm::DDA?Scene{{pixels,.2f,.9f,.8f}}:Scene{{pixels,1,.65f,.2f}};
+    if(algorithm==Algorithm::DDA) return {{pixels,.2f,.9f,.8f}};
+    return {{pixels,1,.65f,.2f}};
 }
 Scene task9() {
     for(auto a:{Algorithm::DDA,Algorithm::Bresenham}) {
