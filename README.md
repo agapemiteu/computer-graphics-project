@@ -11,7 +11,7 @@ One C++17 / OpenGL / FreeGLUT application implementing the lecturer's ten tasks.
 
 ## Use the application
 
-**Right-click inside the graphics window** for the full menu. Choose the options in each submenu. Number keys 1–9 run the demonstrations; D enters custom DDA endpoints, B enters first-octant endpoints, and G enters general Bresenham endpoints. Type space-separated integers directly in the graphics window; Enter submits, Backspace edits, Esc cancels an input or exits, C clears. Input coordinates range from −20 through 220; custom polygons have 3–30 vertices.
+**Right-click inside the graphics window** for the full menu. Choose the options in each submenu. Number keys 1–9 run the demonstrations; D enters custom DDA endpoints, B enters first-octant endpoints, and G enters general Bresenham endpoints. The input field appears near the top of the graphics window. Click it and type space-separated integers, or (on Windows) press D/B/G and type into the console without switching windows; Enter submits, Backspace edits, Esc cancels an input or exits, C clears. Input coordinates range from −10,000 through 10,000; custom polygons have 3–30 vertices.
 
 | Task | File | Demonstration and options |
 |---|---|---|
@@ -41,7 +41,7 @@ g++ -std=c++17 -Wall -Wextra -Werror -Iinclude src/*.cpp -lglut -lGL -o graphics
 xvfb-run -a ./graphics --smoke
 ```
 
-GitHub Actions runs the tests and a graphics smoke test. No built-in line or polygon drawing primitives are used; the shared renderer plots computed pixels with GL_POINTS. The generator functions do not read input, print or call OpenGL.
+GitHub Actions runs the tests, builds with Linux and Windows GCC, and runs a Linux graphics smoke test. Interactive Windows input still needs a local test. No built-in line or polygon drawing primitives are used; the shared renderer plots computed pixels with GL_POINTS. The generator functions do not read input, print or call OpenGL.
 
 ## Contribute
 

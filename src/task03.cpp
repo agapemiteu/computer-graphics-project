@@ -1,5 +1,6 @@
 #include "raster.hpp"
 #include <chrono>
+#include <algorithm>
 #include <iostream>
 #include <set>
 #include <utility>
@@ -7,8 +8,7 @@
 namespace raster {
 namespace {
 using Generator=Pixels(*)(Point,Point);
-double meanTime(Generator gen, Point a, Point b) {
-    constexpr int repetitions=2000;
+double meanTime(Generator gen, Point a, Point b, int repetitions) {
     volatile std::size_t count=0; // Ensure the generated result is consumed.
     auto begin=std::chrono::steady_clock::now();
     for(int i=0;i<repetitions;++i) count+=gen(a,b).size();
@@ -25,7 +25,9 @@ Scene compareLine(Point a, Point b, View view) {
     Pixels common,onlyD,onlyB;
     for(auto p:d) (bs.count({p.x,p.y})?common:onlyD).push_back(p);
     for(auto p:br) if(!ds.count({p.x,p.y})) onlyB.push_back(p);
-    const double dt=meanTime(dda,a,b), bt=meanTime(bresenhamFirstOctant,a,b);
+    // Keep custom long lines responsive; use equal runs for both algorithms.
+    const int repetitions=std::max(10,std::min(2000,1000000/static_cast<int>(d.size())));
+    const double dt=meanTime(dda,a,b,repetitions), bt=meanTime(bresenhamFirstOctant,a,b,repetitions);
     std::cout << "\nComparison (" << a.x << ',' << a.y << ") -> (" << b.x << ',' << b.y << ")\n"
         << "DDA pixels: " << d.size() << "\nBresenham pixels: " << br.size()
         << "\nIdentical: " << common.size() << "\nDDA-only: " << onlyD.size()
@@ -33,7 +35,7 @@ Scene compareLine(Point a, Point b, View view) {
         << "\nTotal differing (symmetric difference): " << onlyD.size()+onlyB.size()
         << "\nEndpoints correct: DDA " << (d.front()==a && d.back()==b ? "yes":"no")
         << ", Bresenham " << (br.front()==a && br.back()==b ? "yes":"no")
-        << "\nMean generation time over 2000 runs (microseconds): DDA " << dt
+        << "\nMean generation time over " << repetitions << " runs (microseconds): DDA " << dt
         << ", Bresenham " << bt << '\n'
         << "Overlay: cyan DDA only, orange Bresenham only, white shared.\n";
     if(view==View::DDA) return {{d,.2f,.9f,.8f}};

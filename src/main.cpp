@@ -1,6 +1,17 @@
 #include "raster.hpp"
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#endif
 #include <GL/freeglut.h>
 #include <algorithm>
+#include <cmath>
+#ifdef _WIN32
+#include <conio.h>
+#include <io.h>
+#include <cstdio>
+#endif
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -10,7 +21,8 @@
 namespace {
 using namespace raster;
 Scene scene;
-int width=900, height=760;
+int width=680, height=520;
+constexpr int coordinateLimit=10000;
 int pending=0;
 std::string current="Choose a task: right-click the window";
 std::string prompt, input, notice;
@@ -31,7 +43,10 @@ void textAt(int x,int y,const std::string& s,void* font=GLUT_BITMAP_HELVETICA_12
 }
 void display() {
     // Fit every scene using one equal x/y scale, preserving its pixel coordinates.
-    int size=std::max(1,std::min(width-28,height-106));
+    const int top=pending?144:92;
+    const int bottom=12;
+    int available=std::max(1,height-top-bottom);
+    int size=std::max(1,std::min(width-28,available));
     double cx=100, cy=100, span=241;
     bool havePoint=false;
     int minx=0,maxx=0,miny=0,maxy=0;
@@ -44,11 +59,12 @@ void display() {
         cx=(minx+maxx)/2.0; cy=(miny+maxy)/2.0;
         span=std::max(24.0,std::max(maxx-minx,maxy-miny)*1.15+8);
     }
-    glViewport((width-size)/2,64+(height-106-size)/2,size,size);
+    glViewport((width-size)/2,bottom+(available-size)/2,size,size);
     glMatrixMode(GL_PROJECTION); glLoadIdentity();
     glOrtho(cx-span/2,cx+span/2,cy-span/2,cy+span/2,-1,1);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
-    glPointSize(std::max(1.f,static_cast<float>(size/span)));
+    // Round up so consecutive solid pixels touch even at fractional zoom.
+    glPointSize(std::max(1.f,static_cast<float>(std::ceil(size/span))));
     render(scene);
 
     // Text is UI only. All line and polygon pixels still come from our algorithms.
@@ -57,21 +73,38 @@ void display() {
     glOrtho(0,width,0,height,-1,1);
     glMatrixMode(GL_MODELVIEW); glLoadIdentity();
     glColor3f(.9f,.95f,1.f);
-    textAt(14,height-24,current,GLUT_BITMAP_HELVETICA_18);
+    textAt(14,height-24,pending?"Enter custom values":current,GLUT_BITMAP_HELVETICA_18);
     glColor3f(.65f,.77f,.88f);
-    textAt(14,height-42,"Right-click: all tasks and options | 1-9: demos | D: custom DDA | C: clear | Esc: exit");
     if(pending) {
+        textAt(14,height-43,"Click here, type the numbers, and press Enter.");
+#ifdef _WIN32
+        textAt(14,height-58,"You can also type in the console.");
+#else
+        textAt(14,height-58,"Backspace edits; Esc cancels.");
+#endif
         glColor3f(.95f,.8f,.35f);
-        textAt(14,44,prompt);
-        std::string visible=input.size()>100?"..."+input.substr(input.size()-100):input;
-        textAt(14,26,"> "+visible+"  [Enter to draw; Esc cancels]");
+        textAt(14,height-78,prompt);
+        // Keep recent characters visible in the editable field even on a small window.
+        const auto cap=static_cast<std::size_t>(std::max(8,(width-40)/9));
+        std::string visible=input.size()>cap?"..."+input.substr(input.size()-cap+3):input;
+        glColor3f(.35f,.55f,.65f);
+        // UI border only; algorithm output is still rendered exclusively with GL_POINTS.
+        glPointSize(1.f);
+        glBegin(GL_POINTS);
+        for(int x=10;x<width-10;++x) { glVertex2i(x,height-85); glVertex2i(x,height-112); }
+        for(int y=height-112;y<=height-85;++y) { glVertex2i(10,y); glVertex2i(width-11,y); }
+        glEnd();
+        glColor3f(1,1,1);
+        textAt(17,height-104,"> "+visible+"_",GLUT_BITMAP_HELVETICA_18);
     } else {
-        textAt(14,44,"See the console for calculations and verification results.");
-        if(havePoint) textAt(14,26,"Cyan: DDA / primary | Orange: Bresenham / secondary | White: overlap");
+        textAt(14,height-42,"Right-click: menu | 1-9: demos | D: DDA | B/G: Bresenham");
+        textAt(14,height-58,"C: clear | Esc: exit | Console: calculations");
+        if(current.find("overlay")!=std::string::npos)
+            textAt(14,height-74,"Cyan: DDA only | Orange: Bresenham only | White: shared");
     }
     if(!notice.empty()) {
         glColor3f(1,.55f,.4f);
-        textAt(14,10,notice);
+        textAt(14,height-(pending?130:76),notice);
     }
     glutSwapBuffers();
 }
@@ -83,10 +116,17 @@ void setScene(Scene next,const std::string& title) {
 }
 void beginInput(int action,const std::string& message) {
     pending=action; input.clear(); prompt=message; notice.clear();
-    std::cout << "\n" << message << "\nType in the graphics window, then press Enter.\n";
+    glutSetWindowTitle("Computer Graphics | Enter custom values");
+    std::cout << "\n" << message << "\n";
+#ifdef _WIN32
+    std::cout << "Type here OR in the graphics window, then press Enter.\n";
+#else
+    std::cout << "Type in the graphics window, then press Enter.\n";
+#endif
+    std::cout << "> " << std::flush;
 }
 bool coordsValid(const std::vector<int>& values) {
-    for(int v:values) if(v<-20 || v>220) return false;
+    for(int v:values) if(v < -coordinateLimit || v > coordinateLimit) return false;
     return true;
 }
 void submit() {
@@ -100,8 +140,8 @@ void submit() {
         next=styledRectangle(alg,Style::Dashed,vals[0],vals[1]);
         title=std::string("9. Custom line style - ")+algorithmName(alg);
     } else if(action>=SHAPE && action<SHAPE+20) {
-        if(vals.size()<6 || vals.size()%2 || !coordsValid(vals))
-            throw std::invalid_argument("Enter 3-30 x y pairs, each coordinate -20 to 220.");
+        if(vals.size()<6 || vals.size()>60 || vals.size()%2 || !coordsValid(vals))
+            throw std::invalid_argument("Enter 3-30 x y pairs, each coordinate -10000 to 10000.");
         Pixels vertices;
         for(std::size_t i=0;i<vals.size();i+=2) vertices.push_back({vals[i],vals[i+1]});
         auto alg=algorithmOf((action-SHAPE)/10);
@@ -109,7 +149,7 @@ void submit() {
         title=std::string("5. Custom closed polygon - ")+algorithmName(alg);
     } else {
         if(vals.size()!=4 || !coordsValid(vals))
-            throw std::invalid_argument("Enter four integers, each -20 to 220.");
+            throw std::invalid_argument("Enter four integers, each -10000 to 10000.");
         Point a{vals[0],vals[1]}, b{vals[2],vals[3]};
         if(action==CUSTOM_DDA) { next=ddaLine(a,b); title="1. Custom DDA"; }
         else if(action==CUSTOM_BRES) { next=firstOctantLine(a,b); title="2. Custom first-octant Bresenham"; }
@@ -117,16 +157,25 @@ void submit() {
         else { auto v=viewOf(action-COMPARE); next=compareLine(a,b,v); title=std::string("3. Custom comparison - ")+viewName(v); }
     }
     pending=0;
+    input.clear();
     setScene(std::move(next),title);
 }
 void menu(int action) {
-    pending=0; notice.clear();
+    pending=0; input.clear(); notice.clear();
+    glutSetWindowTitle(("Computer Graphics | "+current).c_str());
     try {
         if(action==EXIT) { glutLeaveMainLoop(); return; }
         if(action==CLEAR) setScene({},"Canvas cleared");
-        else if(action>=1 && action<=9) setScene(demo(action),std::to_string(action)+". "+tasks[action]);
+        else if(action>=1 && action<=9) {
+            std::string title=std::to_string(action)+". "+tasks[action];
+            if(action==3) title+=" - example 1 overlay";
+            if(action==5) title+=" - DDA triangle";
+            if(action==8) title+=" - overlay";
+            if(action==9) title+=" - DDA dashed";
+            setScene(demo(action),title);
+        }
         else if(action==CUSTOM_DDA || action==CUSTOM_BRES || action==CUSTOM_GENERAL)
-            beginInput(action,action==CUSTOM_BRES?"Enter x1 y1 x2 y2 (0 < dy < dx)":"Enter x1 y1 x2 y2 (-20 to 220)");
+            beginInput(action,action==CUSTOM_BRES?"Enter x1 y1 x2 y2 (0 < dy < dx)":"Enter x1 y1 x2 y2 (-10000 to 10000)");
         else if(action>=COMPARE && action<COMPARE+40) {
             int example=(action-COMPARE)/10;
             auto v=viewOf((action-COMPARE)%10);
@@ -158,14 +207,21 @@ void menu(int action) {
 }
 void key(unsigned char k,int,int) {
     if(pending) {
-        if(k==27) { pending=0; input.clear(); notice="Input cancelled."; }
-        else if(k==13) {
+        if(k==27) {
+            pending=0; input.clear(); notice="Input cancelled.";
+            glutSetWindowTitle(("Computer Graphics | "+current).c_str());
+            std::cout << "\nInput cancelled.\n";
+        }
+        else if(k==13 || k==10) {
+            std::cout << "\nSubmitted: " << input << '\n';
             try { submit(); }
             catch(const std::exception& e) { notice=e.what(); std::cerr<<notice<<'\n'; }
         } else if(k==8 || k==127) { if(!input.empty()) input.pop_back(); notice.clear(); }
-        else if((k>='0' && k<='9') || k==' ' || k=='-') {
-            if(input.size()<400) input+=static_cast<char>(k);
-            notice.clear();
+        else if(k>=32 && k<=126) {
+            // Preserve invalid characters so validation reports an error instead
+            // of silently turning e.g. 3.5 into 35.
+            if(input.size()<512) { input+=static_cast<char>(k); notice.clear(); }
+            else notice="Input too long. Use Backspace to edit.";
         }
         glutPostRedisplay(); return;
     }
@@ -176,6 +232,26 @@ void key(unsigned char k,int,int) {
     else if(k=='c' || k=='C') menu(CLEAR);
     else if(k==27) menu(EXIT);
 }
+#ifdef _WIN32
+void pollConsole(int) {
+    // No std::cin in GLUT callbacks: the window stays responsive while the
+    // user edits input in either the terminal or the graphics window.
+    if(_isatty(_fileno(stdin))) {
+        for(int i=0;i<128 && _kbhit();++i) {
+            int ch=_getch();
+            if(ch==0 || ch==224) { (void)_getch(); continue; } // extended keys
+            if(pending && ch>=32 && ch<=126 && input.size()<512)
+                std::cout << static_cast<char>(ch) << std::flush;
+            else if(pending && ch==8 && !input.empty()) std::cout << "\b \b" << std::flush;
+            // Only the graphics window's Esc exits the application.
+            if(!pending && ch==27) continue;
+            key(static_cast<unsigned char>(ch),0,0);
+            if(pending && ch==13) std::cout << "> " << input << std::flush;
+        }
+    }
+    glutTimerFunc(30,pollConsole,0);
+}
+#endif
 int lineMenu(int demoId,int customId) {
     int id=glutCreateMenu(menu);
     glutAddMenuEntry("Prescribed examples",demoId);
@@ -247,6 +323,11 @@ int main(int argc,char** argv) {
     bool smoke=argc>1 && std::string(argv[1])=="--smoke";
     glutInit(&argc,argv);
     glutInitDisplayMode(GLUT_DOUBLE|GLUT_RGB);
+    // Modest initial size and predictable position for high-DPI desktops.
+    const int sw=glutGet(GLUT_SCREEN_WIDTH), sh=glutGet(GLUT_SCREEN_HEIGHT);
+    if(sw>100) width=std::min(width,sw-60);
+    if(sh>100) height=std::min(height,sh-100);
+    glutInitWindowPosition(24,36);
     glutInitWindowSize(width,height);
     glutCreateWindow("Computer Graphics | Right-click for menu");
     glutSetOption(GLUT_ACTION_ON_WINDOW_CLOSE,GLUT_ACTION_GLUTMAINLOOP_RETURNS);
@@ -258,18 +339,56 @@ int main(int argc,char** argv) {
             menu(i); display();
             if(scene.empty() || !notice.empty() || glGetError()!=GL_NO_ERROR) return 1;
         }
-        menu(CUSTOM_DDA); input="2 3 8 6"; key(13,0,0); display();
-        if(pending || scene.size()!=1 || scene[0].pixels.size()!=7 || glGetError()!=GL_NO_ERROR) return 1;
-        menu(CUSTOM_BRES); input="10 10 50 30"; key(13,0,0); display();
-        if(pending || scene.empty() || scene[0].pixels.size()!=41 || glGetError()!=GL_NO_ERROR) return 1;
-        menu(CUSTOM_BRES); input="2 2 2 4"; key(13,0,0);
+        auto type=[](const std::string& values) {
+            for(unsigned char ch:values) key(ch,0,0);
+            key(13,0,0);
+            display();
+        };
+        auto good=[]() { return !pending && notice.empty() && !scene.empty() && glGetError()==GL_NO_ERROR; };
+        key('d',0,0);
+        display(); // input prompt before any character is entered
+        type("2 3 8 6");
+        if(!good() || scene.size()!=1 || scene[0].pixels!=dda({2,3},{8,6})) return 1;
+        key('d',0,0); type("-1250 -500 1500 400");
+        if(!good() || !(scene[0].pixels.front()==Point{-1250,-500}) || !(scene[0].pixels.back()==Point{1500,400})) return 1;
+        key('d',0,0); type("2 3.5 8 6");
         if(!pending || notice.empty()) return 1;
         key(27,0,0);
+        key('d',0,0); type("10001 0 2 3");
+        if(!pending || notice.empty()) return 1;
+        key(27,0,0);
+        key('b',0,0); type("2 2 2 4");
+        if(!pending || notice.empty()) return 1;
+        key(27,0,0);
+        key('b',0,0); type("10 10 50 30");
+        if(!good() || scene[0].pixels.size()!=41) return 1;
+        key('g',0,0); type("10 10 -20 -40");
+        if(!good() || scene[0].pixels.size()!=51) return 1;
+        for(int v=0;v<3;++v) {
+            menu(COMPARE+v); type("10 10 50 30"); if(!good()) return 1;
+            for(int i=1;i<=3;++i) { menu(COMPARE+i*10+v); display(); if(!good()) return 1; }
+            menu(HEX+v); display(); if(!good()) return 1;
+        }
+        for(int i=1;i<=14;++i) { menu(OCTANT+i); display(); if(!good()) return 1; }
+        for(int alg=0;alg<2;++alg) {
+            menu(SHAPE+alg*10); type("0 0 100 0 50 80"); if(!good()) return 1;
+            for(int i=1;i<=3;++i) { menu(SHAPE+alg*10+i); display(); if(!good()) return 1; }
+            for(int i=0;i<=2;++i) { menu(STYLE+alg*10+i); display(); if(!good()) return 1; }
+            menu(STYLE+alg*10+3); type("0 2"); if(!pending || notice.empty()) return 1;
+            key(27,0,0);
+            menu(STYLE+alg*10+3); type("2 2"); if(!good() || scene[0].pixels.size()!=250) return 1;
+        }
+        key('d',0,0); key('1',0,0); key('2',0,0); key(8,0,0); type(" 0 3 0");
+        if(!good() || !(scene[0].pixels.front()==Point{1,0})) return 1;
         menu(CLEAR); display();
         return scene.empty() && glGetError()==GL_NO_ERROR?0:1;
     }
     std::cout << "Right-click the graphics window for the complete task menu.\n"
               << "1-9: demonstrations; D: custom DDA; B: custom first-octant; G: custom general Bresenham.\n";
+#ifdef _WIN32
+    std::cout << "These shortcuts also work in this console; type D for custom DDA.\n" << std::flush;
+    glutTimerFunc(30,pollConsole,0);
+#endif
     glutMainLoop();
     return 0;
 }

@@ -19,7 +19,7 @@ DDAParameters parameters(Point a, Point b) {
 }
 int roundPixel(long double value) {
     // Correct tiny accumulation errors at exact half-pixel positions.
-    // The application limits input to a 241 by 241 coordinate area.
+    // The input limit and direct step evaluation keep errors well below this tolerance.
     return static_cast<int>(std::round(value + std::copysign(1e-10L, value)));
 }
 void printTrace(Point a, Point b, const Pixels& pixels) {
@@ -28,11 +28,10 @@ void printTrace(Point a, Point b, const Pixels& pixels) {
               << "dx=" << p.dx << ", dy=" << p.dy << ", steps=" << p.steps
               << ", x increment=" << p.xi << ", y increment=" << p.yi << '\n'
               << "Step\tCalculated x\tCalculated y\tPixel x\tPixel y\n";
-    long double x=a.x, y=a.y;
     for (int i=0; i<=p.steps; ++i) {
+        const long double x=a.x+i*p.xi, y=a.y+i*p.yi;
         std::cout << i << '\t' << std::fixed << std::setprecision(3)
                   << x << '\t' << y << '\t' << pixels[i].x << '\t' << pixels[i].y << '\n';
-        x += p.xi; y += p.yi;
     }
     std::cout << std::defaultfloat << std::setprecision(6);
 }
@@ -40,10 +39,12 @@ void printTrace(Point a, Point b, const Pixels& pixels) {
 Pixels dda(Point a, Point b) {
     auto p = parameters(a,b);
     Pixels pixels;
-    long double x=a.x, y=a.y;
+    pixels.reserve(static_cast<std::size_t>(p.steps)+1);
+    // Evaluate the same DDA increments from the start to avoid accumulated
+    // floating-point error on long lines, especially at half-pixel ties.
     for (int i=0; i<=p.steps; ++i) {
+        const long double x=a.x+i*p.xi, y=a.y+i*p.yi;
         pixels.push_back({roundPixel(x), roundPixel(y)});
-        x += p.xi; y += p.yi;
     }
     pixels.front()=a; pixels.back()=b;
     return pixels;

@@ -4,7 +4,7 @@ This document records the mathematical method, chosen cases, and expected result
 
 ## Task 1 — DDA
 
-For endpoints (x1,y1) and (x2,y2), dx=x2−x1 and dy=y2−y1. The number of increments is max(|dx|,|dy|). Dividing each signed difference by that number gives the x and y increments. Start at (x1,y1), repeatedly add the increments, and round both coordinates to the nearest integer (halfway values round away from zero). Include both endpoints: N increments give N+1 pixels. For coincident endpoints return one pixel without division.
+For endpoints (x1,y1) and (x2,y2), dx=x2−x1 and dy=y2−y1. The number of increments is max(|dx|,|dy|). Dividing each signed difference by that number gives the x and y increments. Start at (x1,y1), evaluate each step using start + step × increment (equivalent to repeatedly adding increments, without accumulated floating-point error), and round both coordinates to the nearest integer (halfway values round away from zero). Include both endpoints: N increments give N+1 pixels. For coincident endpoints return one pixel without division.
 
 | Condition | Start | End | dx | dy | Steps | x increment | y increment | Pixels |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ Select a line and DDA only, Bresenham only, or the three-colour overlay in the m
 | (20,15) → (60,25) | 41 | 41 | 41 | 0 | 0 | Correct |
 | (30,20) → (70,55) | 41 | 41 | 41 | 0 | 0 | Correct |
 
-Different tie choices or floating-point accumulation can yield different pixels for other cases. Bresenham chooses using integer additions/comparisons, while DDA uses floating-point increments and rounding. The application measures 2,000 repetitions per algorithm per line and reports average generation time in microseconds, excluding console output and drawing. Measurements include vector construction; record the actual timings on the assessment computer rather than assuming one is always faster.
+Different tie choices or floating-point accumulation can yield different pixels for other cases. Bresenham chooses using integer additions/comparisons, while DDA uses floating-point increments and rounding. The application measures up to 2,000 repetitions per algorithm per line (fewer for very long custom lines) and reports average generation time in microseconds, excluding console output and drawing. Measurements include vector construction; record the actual timings on the assessment computer rather than assuming one is always faster.
 
 ## Task 4 — Eight octants
 
@@ -310,4 +310,4 @@ During the practical assessment:
 3. Capture the graphical results for every prescribed case, and console tables for Tasks 1, 2, 6, 7, and 8.
 4. Include these manual tables and grids in the report alongside actual screenshots.
 
-The program uses GL_POINTS for line and shape pixels. The renderer fits the view to the current scene at equal horizontal/vertical scale; the underlying coordinates do not change. The on-screen text is for navigation only. The input range is −20 to 220 (existing project coordinate range); custom polygons support 3–30 vertices. All regression checks passed in the Linux C++ environment; the actual Windows Code::Blocks presentation and screenshots still need confirmation.
+The program uses GL_POINTS for line and shape pixels. The renderer fits the view to the current scene at equal horizontal/vertical scale; the underlying coordinates do not change. The on-screen text is for navigation only. The input range is −10,000 to 10,000; custom polygons support 3–30 vertices. All regression checks passed in the Linux C++ environment; the actual Windows Code::Blocks presentation and screenshots still need confirmation.
