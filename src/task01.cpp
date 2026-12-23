@@ -7,106 +7,75 @@
 
 namespace raster {
 namespace {
-int roundPixel(double value) {
-    return static_cast<int>(std::round(value));
+struct DDAParameters {
+    int dx, dy, steps;
+    long double xi, yi;
+};
+DDAParameters parameters(Point a, Point b) {
+    int dx = b.x-a.x, dy = b.y-a.y;
+    int steps = std::max(std::abs(dx), std::abs(dy));
+    return {dx, dy, steps, steps ? static_cast<long double>(dx)/steps : 0,
+            steps ? static_cast<long double>(dy)/steps : 0};
 }
-
-void printTrace(Point start, Point end) {
-    const int dx = end.x - start.x;
-    const int dy = end.y - start.y;
-    const int steps = std::max(std::abs(dx), std::abs(dy));
-    const double xi = steps ? static_cast<double>(dx) / steps : 0.0;
-    const double yi = steps ? static_cast<double>(dy) / steps : 0.0;
-    std::cout << "DDA (" << start.x << ',' << start.y << ") -> ("
-              << end.x << ',' << end.y << ")\n";
-    std::cout << "dx=" << dx << ", dy=" << dy << ", steps=" << steps
-              << ", x increment=" << xi << ", y increment=" << yi << '\n';
-    std::cout << "Step\tCalculated x\tCalculated y\tPixel x\tPixel y\n";
-    double x = start.x, y = start.y;
-    for (int i = 0; i <= steps; ++i) {
+int roundPixel(long double value) {
+    // Correct tiny accumulation errors at exact half-pixel positions.
+    // Periodic re-anchoring keeps errors well below this tolerance.
+    return static_cast<int>(std::round(value + std::copysign(1e-10L, value)));
+}
+// DDA's successive fractional increments, with periodic re-anchoring
+// to prevent accumulated floating-point drift on unusually long lines.
+template<class Visitor>
+void walk(Point a, DDAParameters p, Visitor visit) {
+    long double x=a.x, y=a.y;
+    for(int i=0;i<=p.steps;++i) {
+        visit(i,x,y);
+        x+=p.xi; y+=p.yi;
+        if((i+1)%32==0) {
+            x=a.x+(i+1)*p.xi;
+            y=a.y+(i+1)*p.yi;
+        }
+    }
+}
+void printTrace(Point a, Point b, const Pixels& pixels) {
+    auto p = parameters(a,b);
+    std::cout << "\nDDA (" << a.x << ',' << a.y << ") -> (" << b.x << ',' << b.y << ")\n"
+              << "dx=" << p.dx << ", dy=" << p.dy << ", steps=" << p.steps
+              << ", x increment=" << p.xi << ", y increment=" << p.yi << '\n'
+              << "Step\tCalculated x\tCalculated y\tPixel x\tPixel y\n";
+    walk(a,p,[&](int i,long double x,long double y) {
         std::cout << i << '\t' << std::fixed << std::setprecision(3)
-                  << x << '\t' << y << '\t'
-                  << roundPixel(x) << '\t' << roundPixel(y) << '\n';
-        x += xi;
-        y += yi;
-    }
-    std::cout << std::defaultfloat << '\n';
+                  << x << '\t' << y << '\t' << pixels[i].x << '\t' << pixels[i].y << '\n';
+    });
+    std::cout << std::defaultfloat << std::setprecision(6);
 }
 }
-
-Pixels dda(Point start, Point end) {
-    const int dx = end.x - start.x;
-    const int dy = end.y - start.y;
-    const int steps = std::max(std::abs(dx), std::abs(dy));
-    if (!steps) return {start};
-
-    const double xi = static_cast<double>(dx) / steps;
-    const double yi = static_cast<double>(dy) / steps;
-    double x = start.x, y = start.y;
-    Pixels result;
-    result.reserve(static_cast<std::size_t>(steps) + 1);
-    for (int i = 0; i <= steps; ++i) {
-        result.push_back({roundPixel(x), roundPixel(y)});
-        x += xi;
-        y += yi;
-    }
-    result.front() = start;
-    result.back() = end;
-    return result;
+Pixels dda(Point a, Point b) {
+    auto p = parameters(a,b);
+    Pixels pixels;
+    pixels.reserve(static_cast<std::size_t>(p.steps)+1);
+    walk(a,p,[&](int,long double x,long double y) {
+        pixels.push_back({roundPixel(x), roundPixel(y)});
+    });
+    pixels.front()=a; pixels.back()=b;
+    return pixels;
 }
-
-Scene task1Custom() {
-    Point start{}, end{};
-
-    std::cout << "\nTASK 1: DDA LINE-DRAWING ALGORITHM\n";
-    std::cout << "Enter coordinates between -20 and 220.\n";
-
-    std::cout << "Enter starting coordinates (x1 y1): ";
-    if (!(std::cin >> start.x >> start.y)) {
-        std::cin.clear();
-        std::cin.ignore(10000, '\n');
-        std::cout << "Invalid coordinates.\n";
-        return {};
-    }
-
-    std::cout << "Enter ending coordinates (x2 y2): ";
-    if (!(std::cin >> end.x >> end.y)) {
-        std::cin.clear();
-        std::cin.ignore(10000, '\n');
-        std::cout << "Invalid coordinates.\n";
-        return {};
-    }
-
-    if (start.x < -20 || start.x > 220 ||
-        start.y < -20 || start.y > 220 ||
-        end.x < -20 || end.x > 220 ||
-        end.y < -20 || end.y > 220) {
-        std::cout << "Coordinates outside drawing area.\n";
-        return {};
-    }
-
-    printTrace(start, end);
-
-    return {
-        {dda(start, end), .20f, .90f, .80f}
-    };
+Scene ddaLine(Point a, Point b) {
+    auto pixels=dda(a,b);
+    printTrace(a,b,pixels);
+    return {{pixels,.2f,.9f,.8f}};
 }
-
 Scene task1() {
-    const Point a{20,20}, b{90,55};     // positive slope
-    const Point c{20,110}, d{90,75};    // negative slope
-    const Point e{20,150}, f{90,150};   // horizontal
-    const Point g{140,20}, h{140,90};   // vertical
-    const Point single{180,150};
-    for (const auto& ends : {
-            std::pair<Point,Point>{a,b}, {c,d}, {e,f}, {g,h}, {single,single}
-         }) printTrace(ends.first, ends.second);
-    return {
-        {dda(a,b), .20f, .90f, .80f},
-        {dda(c,d), 1.f, .66f, .22f},
-        {dda(e,f), .80f, .55f, 1.f},
-        {dda(g,h), 1.f, .40f, .55f},
-        {dda(single,single), 1.f, 1.f, 1.f}
-    };
+    const Point a{20,20}, b{90,55}, c{20,110}, d{90,75};
+    const Point e{20,150}, f{90,150}, g{140,20}, h{140,90}, single{180,150};
+    Scene scene;
+    const float colors[][3]={{.2f,.9f,.8f},{1,.66f,.22f},{.8f,.55f,1},{1,.4f,.55f},{1,1,1}};
+    int i=0;
+    for (const auto& ends : {std::pair<Point,Point>{a,b},{c,d},{e,f},{g,h},{single,single}}) {
+        auto pixels=dda(ends.first,ends.second);
+        printTrace(ends.first,ends.second,pixels);
+        scene.push_back({pixels,colors[i][0],colors[i][1],colors[i][2]});
+        ++i;
+    }
+    return scene;
 }
 }
