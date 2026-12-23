@@ -55,6 +55,43 @@ Pixels dda(Point start, Point end) {
     return result;
 }
 
+Scene task1Custom() {
+    Point start{}, end{};
+
+    std::cout << "\nTASK 1: DDA LINE-DRAWING ALGORITHM\n";
+    std::cout << "Enter coordinates between -20 and 220.\n";
+
+    std::cout << "Enter starting coordinates (x1 y1): ";
+    if (!(std::cin >> start.x >> start.y)) {
+        std::cin.clear();
+        std::cin.ignore(10000, '\n');
+        std::cout << "Invalid coordinates.\n";
+        return {};
+    }
+
+    std::cout << "Enter ending coordinates (x2 y2): ";
+    if (!(std::cin >> end.x >> end.y)) {
+        std::cin.clear();
+        std::cin.ignore(10000, '\n');
+        std::cout << "Invalid coordinates.\n";
+        return {};
+    }
+
+    if (start.x < -20 || start.x > 220 ||
+        start.y < -20 || start.y > 220 ||
+        end.x < -20 || end.x > 220 ||
+        end.y < -20 || end.y > 220) {
+        std::cout << "Coordinates outside drawing area.\n";
+        return {};
+    }
+
+    printTrace(start, end);
+
+    return {
+        {dda(start, end), .20f, .90f, .80f}
+    };
+}
+
 Scene task1() {
     const Point a{20,20}, b{90,55};     // positive slope
     const Point c{20,110}, d{90,75};    // negative slope
