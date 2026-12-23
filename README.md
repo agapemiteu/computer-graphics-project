@@ -22,9 +22,11 @@ One C++17 / OpenGL / FreeGLUT application implementing the lecturer's ten tasks.
 | 5 | [task05.cpp](src/task05.cpp) | Triangle, rectangle, pentagon and custom vertices; either algorithm |
 | 6 | [task06.cpp](src/task06.cpp) | Eleven manually validated DDA pixels |
 | 7 | [task07.cpp](src/task07.cpp) | Two 41-pixel diagonals, manual comparison and 81 unique pixels |
-| 8 | [task08.cpp](src/task08.cpp) | Regular hexagon, vertices and side lengths, either or both algorithms |
-| 9 | [task09.cpp](src/task09.cpp) | Solid, dashed, dotted and custom patterns; both algorithms |
+| 8 | [task08.cpp](src/task08.cpp) | Prescribed or custom center/radius, vertices and side lengths, either or both algorithms |
+| 9 | [task09.cpp](src/task09.cpp) | Prescribed or custom rectangle, solid, dashed, dotted and custom patterns; both algorithms |
 | 10 | [task10.cpp](src/task10.cpp), [main.cpp](src/main.cpp) | One menu, validation, navigation, clear and exit |
+
+For custom geometry, right-click → **8. Regular hexagon → Custom center and radius**, select a view, and enter e.g. `0 0 40` (center x, center y, radius). Radius must be a positive integer and center ± radius must fit the coordinate range. For Task 9, right-click → **9. Line styles → DDA or Bresenham → Custom rectangle coordinates**, then choose a style and enter e.g. `10 20 90 80` (opposite corners). For the custom dash/gap option, append the two pattern lengths, e.g. `10 20 90 80 5 3`. Opposite corners must differ on both axes. The default examples and fixed manual validations in Tasks 6 and 7 remain unchanged.
 
 The console prints calculations and comparison results. The graphics window automatically fits the selected geometry at equal coordinate scale. In comparison overlays, cyan = DDA only, orange = Bresenham only, white = common.
 

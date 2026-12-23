@@ -25,8 +25,10 @@ Scene compareLine(Point a, Point b, View view) {
     Pixels common,onlyD,onlyB;
     for(auto p:d) (bs.count({p.x,p.y})?common:onlyD).push_back(p);
     for(auto p:br) if(!ds.count({p.x,p.y})) onlyB.push_back(p);
-    // Keep custom long lines responsive; use equal runs for both algorithms.
-    const int repetitions=std::max(10,std::min(2000,1000000/static_cast<int>(d.size())));
+    // Both algorithms use the same repetitions, never fewer than the
+    // lecturer's required 1,000, even for long custom lines.
+    const int repetitions=std::max(1000,std::min(2000,1000000/static_cast<int>(d.size())));
+    if(d.size()>1000) std::cout << "\nTiming " << repetitions << " runs per algorithm; large lines may take a moment.\n" << std::flush;
     const double dt=meanTime(dda,a,b,repetitions), bt=meanTime(bresenhamFirstOctant,a,b,repetitions);
     std::cout << "\nComparison (" << a.x << ',' << a.y << ") -> (" << b.x << ',' << b.y << ")\n"
         << "DDA pixels: " << d.size() << "\nBresenham pixels: " << br.size()

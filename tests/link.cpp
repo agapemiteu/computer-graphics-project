@@ -112,6 +112,41 @@ int main() {
     for(int i=1;i<=14;++i) assert(!octantExample(i).empty());
     for(auto alg:{Algorithm::DDA,Algorithm::Bresenham})
         for(int i=1;i<=3;++i) assert(!shapeExample(i,alg).empty());
+    // Custom hexagon uses a translated center and a new radius;
+    // check against independently calculated rounded vertices.
+    const Pixels customHex{{10,-5},{-10,30},{-50,30},{-70,-5},{-50,-40},{-10,-40}};
+    for(auto view:{View::DDA,View::Bresenham,View::Both}) {
+        auto h=hexagon(view,{-30,-5},40);
+        std::set<std::pair<int,int>> coords;
+        for(const auto& l:h) for(auto p:l.pixels) coords.emplace(p.x,p.y);
+        for(Point v:customHex) assert(coords.count({v.x,v.y})==1);
+        if(view!=View::Both) assert(coords.size()==220);
+    }
+    for(auto alg:{Algorithm::DDA,Algorithm::Bresenham}) {
+        // Normalize reversed opposite corners, without restarting the pattern at each corner.
+        const Pixels boundary=perimeter({{-10,-20},{30,-20},{30,10},{-10,10}},alg);
+        assert(boundary.size()==140);
+        for(auto style:{Style::Solid,Style::Dashed,Style::Dotted}) {
+            auto result=styledRectangle(alg,style,{30,10},{-10,-20});
+            assert(result.size()==1 && result.front().pixels==styled(boundary,style));
+        }
+        auto custom=styledRectangle(alg,Style::Dashed,{30,10},{-10,-20},2,2);
+        assert(custom.front().pixels==styled(boundary,Style::Dashed,2,2));
+    }
+    auto rejects=[](auto run) {
+        try { run(); } catch(const std::invalid_argument&) { return true; }
+        return false;
+    };
+    assert(rejects([] { hexagon(View::Both,{0,0},0); }));
+    assert(rejects([] { hexagon(View::Both,{0,0},-4); }));
+    assert(rejects([] { hexagon(View::Both,{9999,0},2); }));
+    assert(rejects([] { styledRectangle(Algorithm::DDA,Style::Solid,{0,0},{0,30}); }));
+    assert(rejects([] { styledRectangle(Algorithm::DDA,Style::Solid,{0,0},{10001,30}); }));
+    assert(rejects([] { styledRectangle(Algorithm::DDA,Style::Dashed,{0,0},{30,30},0,2); }));
+    // The lecturer requires at least 1,000 timing runs even on custom long lines.
+    sink.str(""); sink.clear();
+    compareLine({0,0},{1400,700},View::Both);
+    assert(sink.str().find("over 1000 runs")!=std::string::npos);
     std::cout.rdbuf(old);
     // Task 10 input accepts negative integers, rejects malformed and overflowing tokens.
     std::vector<int> nums;

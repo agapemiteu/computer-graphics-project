@@ -1,5 +1,6 @@
 #include "raster.hpp"
 #include <iostream>
+#include <algorithm>
 #include <stdexcept>
 
 namespace raster {
@@ -15,9 +16,20 @@ Pixels styled(const Pixels& path, Style style, int dash, int gap) {
     return visible;
 }
 Scene styledRectangle(Algorithm algorithm, Style style, int dash, int gap) {
-    auto path=perimeter({{50,50},{200,50},{200,150},{50,150}},algorithm);
+    return styledRectangle(algorithm,style,{50,50},{200,150},dash,gap);
+}
+Scene styledRectangle(Algorithm algorithm, Style style, Point corner1, Point corner2, int dash, int gap) {
+    for(Point p:{corner1,corner2})
+        if(p.x < -10000 || p.x > 10000 || p.y < -10000 || p.y > 10000)
+            throw std::invalid_argument("Rectangle coordinates must be -10000 to 10000.");
+    const int left=std::min(corner1.x,corner2.x), right=std::max(corner1.x,corner2.x);
+    const int bottom=std::min(corner1.y,corner2.y), top=std::max(corner1.y,corner2.y);
+    if(left==right || bottom==top)
+        throw std::invalid_argument("Rectangle must have positive width and height.");
+    auto path=perimeter({{left,bottom},{right,bottom},{right,top},{left,top}},algorithm);
     auto pixels=styled(path,style,dash,gap);
-    std::cout << (algorithm==Algorithm::DDA?"DDA":"Bresenham") << " rectangle: "
+    std::cout << (algorithm==Algorithm::DDA?"DDA":"Bresenham") << " rectangle "
+              << "(" << left << ',' << bottom << ") to (" << right << ',' << top << "): "
               << path.size() << " perimeter pixels; " << pixels.size() << " displayed; "
               << path.size()-pixels.size() << " omitted.\n";
     if(style!=Style::Solid)

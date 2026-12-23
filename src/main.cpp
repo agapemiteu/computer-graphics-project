@@ -27,12 +27,13 @@ int pending=0;
 std::string current="Choose a task: right-click the window";
 std::string prompt, input, notice;
 constexpr int CLEAR=90, EXIT=91, CUSTOM_DDA=101, CUSTOM_BRES=102, CUSTOM_GENERAL=104;
-constexpr int COMPARE=200, OCTANT=300, SHAPE=400, HEX=500, STYLE=600;
+constexpr int COMPARE=200, OCTANT=300, SHAPE=400, HEX=500, CUSTOM_HEX=510, STYLE=600, CUSTOM_RECT=700;
 // Compare IDs: 200+10*case+view; case 0 = custom, 1..3 = prescribed.
 View viewOf(int n) { return n==0?View::DDA:n==1?View::Bresenham:View::Both; }
 Algorithm algorithmOf(int n) { return n==0?Algorithm::DDA:Algorithm::Bresenham; }
 const char* viewName(View v) { return v==View::DDA?"DDA":v==View::Bresenham?"Bresenham":"overlay"; }
 const char* algorithmName(Algorithm a) { return a==Algorithm::DDA?"DDA":"Bresenham"; }
+const char* styleName(Style style) { return style==Style::Solid?"solid":style==Style::Dotted?"dotted":"dashed"; }
 const char* tasks[]={"","DDA demonstration","First-octant Bresenham","Algorithm comparison",
                      "Eight octants","Closed shapes","DDA manual validation","Bresenham cross",
                      "Regular hexagon","Styled rectangle"};
@@ -134,7 +135,21 @@ void submit() {
     if(!parseNumbers(input,vals)) throw std::invalid_argument("Enter space-separated integers.");
     int action=pending;
     Scene next; std::string title;
-    if(action>=STYLE && action<STYLE+20) {
+    if(action>=CUSTOM_HEX && action<=CUSTOM_HEX+2) {
+        if(vals.size()!=3) throw std::invalid_argument("Enter three integers: center x, center y, radius.");
+        auto v=viewOf(action-CUSTOM_HEX);
+        next=hexagon(v,{vals[0],vals[1]},vals[2]);
+        title=std::string("8. Custom regular hexagon - ")+viewName(v);
+    } else if(action>=CUSTOM_RECT && action<CUSTOM_RECT+20) {
+        auto alg=algorithmOf((action-CUSTOM_RECT)/10);
+        int mode=(action-CUSTOM_RECT)%10;
+        if(vals.size()!=static_cast<std::size_t>(mode==3?6:4))
+            throw std::invalid_argument(mode==3?"Enter x1 y1 x2 y2 dash gap.":"Enter x1 y1 x2 y2 (opposite corners).");
+        auto style=mode==3?Style::Dashed:static_cast<Style>(mode);
+        next=styledRectangle(alg,style,{vals[0],vals[1]},{vals[2],vals[3]},
+                             mode==3?vals[4]:5,mode==3?vals[5]:3);
+        title=std::string("9. Custom rectangle - ")+algorithmName(alg)+" "+styleName(style);
+    } else if(action>=STYLE && action<STYLE+20) {
         if(vals.size()!=2) throw std::invalid_argument("Enter dash length and gap length.");
         auto alg=algorithmOf((action-STYLE)/10);
         next=styledRectangle(alg,Style::Dashed,vals[0],vals[1]);
@@ -192,6 +207,12 @@ void menu(int action) {
             auto alg=algorithmOf((action-SHAPE)/10); int example=(action-SHAPE)%10;
             if(!example) beginInput(action,"Enter vertices as x1 y1 x2 y2 x3 y3 ... (3-30 vertices)");
             else setScene(shapeExample(example,alg),"5. Shape "+std::to_string(example)+" - "+algorithmName(alg));
+        }
+        else if(action>=CUSTOM_HEX && action<=CUSTOM_HEX+2)
+            beginInput(action,"Enter center x, center y, radius (e.g. 100 100 50)");
+        else if(action>=CUSTOM_RECT && action<CUSTOM_RECT+20) {
+            int mode=(action-CUSTOM_RECT)%10;
+            beginInput(action,mode==3?"Enter x1 y1 x2 y2 dash gap":"Enter x1 y1 x2 y2 (opposite corners)");
         }
         else if(action>=HEX && action<=HEX+2) {
             auto v=viewOf(action-HEX);
@@ -282,24 +303,35 @@ void setupMenu() {
         glutAddMenuEntry(name.c_str(),OCTANT+i);
     }
 
-    int shapes[2], styles[2];
+    int shapes[2], styles[2], customStyles[2];
     for(int i=0;i<2;++i) {
         shapes[i]=glutCreateMenu(menu);
         glutAddMenuEntry("Custom vertices",SHAPE+10*i);
         glutAddMenuEntry("Triangle",SHAPE+10*i+1);
         glutAddMenuEntry("Rectangle",SHAPE+10*i+2);
         glutAddMenuEntry("Pentagon",SHAPE+10*i+3);
+        customStyles[i]=glutCreateMenu(menu);
+        glutAddMenuEntry("Solid",CUSTOM_RECT+10*i);
+        glutAddMenuEntry("Dashed (5 on / 3 off)",CUSTOM_RECT+10*i+1);
+        glutAddMenuEntry("Dotted (1 on / 3 off)",CUSTOM_RECT+10*i+2);
+        glutAddMenuEntry("Custom dash and gap",CUSTOM_RECT+10*i+3);
         styles[i]=glutCreateMenu(menu);
         glutAddMenuEntry("Solid",STYLE+10*i);
         glutAddMenuEntry("Dashed (5 on / 3 off)",STYLE+10*i+1);
         glutAddMenuEntry("Dotted (1 on / 3 off)",STYLE+10*i+2);
         glutAddMenuEntry("Custom dash and gap",STYLE+10*i+3);
+        glutAddSubMenu("Custom rectangle coordinates",customStyles[i]);
     }
     int sh=glutCreateMenu(menu);
     glutAddSubMenu("DDA",shapes[0]); glutAddSubMenu("Bresenham",shapes[1]);
+    int customHex=glutCreateMenu(menu);
+    glutAddMenuEntry("DDA only",CUSTOM_HEX);
+    glutAddMenuEntry("Bresenham only",CUSTOM_HEX+1);
+    glutAddMenuEntry("Compare both",CUSTOM_HEX+2);
     int hx=glutCreateMenu(menu);
-    glutAddMenuEntry("DDA only",HEX); glutAddMenuEntry("Bresenham only",HEX+1);
-    glutAddMenuEntry("Compare both",HEX+2);
+    glutAddMenuEntry("DDA only (assignment)",HEX); glutAddMenuEntry("Bresenham only (assignment)",HEX+1);
+    glutAddMenuEntry("Compare both (assignment)",HEX+2);
+    glutAddSubMenu("Custom center and radius",customHex);
     int st=glutCreateMenu(menu);
     glutAddSubMenu("DDA",styles[0]); glutAddSubMenu("Bresenham",styles[1]);
 
@@ -368,7 +400,16 @@ int main(int argc,char** argv) {
             menu(COMPARE+v); type("10 10 50 30"); if(!good()) return 1;
             for(int i=1;i<=3;++i) { menu(COMPARE+i*10+v); display(); if(!good()) return 1; }
             menu(HEX+v); display(); if(!good()) return 1;
+            menu(CUSTOM_HEX+v); type("0 0 20"); if(!good()) return 1;
+            auto expected=hexagon(viewOf(v),{0,0},20);
+            if(scene.size()!=expected.size()) return 1;
+            for(std::size_t j=0;j<scene.size();++j)
+                if(scene[j].pixels!=expected[j].pixels) return 1;
         }
+        menu(CUSTOM_HEX); type("0 0 0"); if(!pending || notice.empty()) return 1;
+        key(27,0,0);
+        menu(CUSTOM_HEX); type("9999 0 2"); if(!pending || notice.empty()) return 1;
+        key(27,0,0);
         for(int i=1;i<=14;++i) { menu(OCTANT+i); display(); if(!good()) return 1; }
         for(int alg=0;alg<2;++alg) {
             menu(SHAPE+alg*10); type("0 0 100 0 50 80"); if(!good()) return 1;
@@ -377,6 +418,17 @@ int main(int argc,char** argv) {
             menu(STYLE+alg*10+3); type("0 2"); if(!pending || notice.empty()) return 1;
             key(27,0,0);
             menu(STYLE+alg*10+3); type("2 2"); if(!good() || scene[0].pixels.size()!=250) return 1;
+            for(int mode=0;mode<4;++mode) {
+                menu(CUSTOM_RECT+alg*10+mode);
+                type(mode==3?"30 10 -10 -20 2 2":"30 10 -10 -20");
+                if(!good()) return 1;
+                const std::size_t counts[]={140,89,35,70};
+                if(scene[0].pixels.size()!=counts[mode]) return 1;
+            }
+            menu(CUSTOM_RECT+alg*10); type("0 0 0 30"); if(!pending || notice.empty()) return 1;
+            key(27,0,0);
+            menu(CUSTOM_RECT+alg*10+3); type("0 0 30 40 2 -1"); if(!pending || notice.empty()) return 1;
+            key(27,0,0);
         }
         key('d',0,0); key('1',0,0); key('2',0,0); key(8,0,0); type(" 0 3 0");
         if(!good() || !(scene[0].pixels.front()==Point{1,0})) return 1;

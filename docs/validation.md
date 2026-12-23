@@ -4,7 +4,7 @@ This document records the mathematical method, chosen cases, and expected result
 
 ## Task 1 — DDA
 
-For endpoints (x1,y1) and (x2,y2), dx=x2−x1 and dy=y2−y1. The number of increments is max(|dx|,|dy|). Dividing each signed difference by that number gives the x and y increments. Start at (x1,y1), evaluate each step using start + step × increment (equivalent to repeatedly adding increments, without accumulated floating-point error), and round both coordinates to the nearest integer (halfway values round away from zero). Include both endpoints: N increments give N+1 pixels. For coincident endpoints return one pixel without division.
+For endpoints (x1,y1) and (x2,y2), dx=x2−x1 and dy=y2−y1. The number of increments is max(|dx|,|dy|). Dividing each signed difference by that number gives the x and y increments. Start at (x1,y1), successively add the coordinate increments (re-anchor from the start every 32 steps to control accumulated floating-point error), and round both coordinates to the nearest integer (halfway values round away from zero). Include both endpoints: N increments give N+1 pixels. For coincident endpoints return one pixel without division.
 
 | Condition | Start | End | dx | dy | Steps | x increment | y increment | Pixels |
 |---|---|---|---:|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ Select a line and DDA only, Bresenham only, or the three-colour overlay in the m
 | (20,15) → (60,25) | 41 | 41 | 41 | 0 | 0 | Correct |
 | (30,20) → (70,55) | 41 | 41 | 41 | 0 | 0 | Correct |
 
-Different tie choices or floating-point accumulation can yield different pixels for other cases. Bresenham chooses using integer additions/comparisons, while DDA uses floating-point increments and rounding. The application measures up to 2,000 repetitions per algorithm per line (fewer for very long custom lines) and reports average generation time in microseconds, excluding console output and drawing. Measurements include vector construction; record the actual timings on the assessment computer rather than assuming one is always faster.
+Different tie choices or floating-point accumulation can yield different pixels for other cases. Bresenham chooses using integer additions/comparisons, while DDA uses floating-point increments and rounding. The application measures 1,000–2,000 repetitions per algorithm per line (never fewer than the lecturer’s required 1,000) and reports average generation time in microseconds, excluding console output and drawing. Measurements include vector construction; record the actual timings on the assessment computer rather than assuming one is always faster.
 
 ## Task 4 — Eight octants
 
@@ -284,7 +284,7 @@ The decimals are approximations to the exact trigonometric expressions.
 | 5–6 | 50.0000 | 50 |
 | 6–1 | 49.7393 | 50 |
 
-Both outlines use the Task 5 perimeter function on the calculated vertices. Menu Task 8 allows DDA, Bresenham, or overlay views; the console prints shared and differing pixel counts. Side rounding slightly shortens four slanted sides while the two horizontal sides remain exactly 50.
+Both outlines use the Task 5 perimeter function on the calculated vertices. To supply the six manually calculated vertices explicitly, select Task 5 → DDA or Bresenham → Custom vertices and enter `150 100 125 143 75 143 50 100 75 57 125 57`. Task 8 also provides optional custom center and radius input (e.g. `0 0 40`); this does not replace the required example. Menu Task 8 allows DDA, Bresenham, or overlay views; the console prints shared and differing pixel counts. Side rounding slightly shortens four slanted sides while the two horizontal sides remain exactly 50.
 
 ## Task 9 — Line styles
 
@@ -297,7 +297,7 @@ For a boundary with N pixels, maintain one counter i starting at 0 and continuin
 | Dotted | 1 on, 3 off | 125 | 375 |
 | Custom example | 2 on, 2 off | 250 | 250 |
 
-Both algorithms generate identical axis-aligned boundaries. Select each pattern for each algorithm in the Task 9 menu; custom dash/gap are also supported. The pixel path is never restarted at a corner.
+Both algorithms generate identical axis-aligned boundaries. Select each pattern for each algorithm in the Task 9 menu; custom dash/gap are also supported. The pixel path is never restarted at a corner. To test a different rectangle, select Task 9 → your algorithm → Custom rectangle coordinates → your style. Enter two opposite corners (e.g. `10 20 90 80`) and, for a custom pattern, append dash and gap (e.g. `10 20 90 80 5 3`). The prescribed rectangle remains the default.
 
 ## Task 10 — Integration and assessment
 

@@ -19,8 +19,22 @@ DDAParameters parameters(Point a, Point b) {
 }
 int roundPixel(long double value) {
     // Correct tiny accumulation errors at exact half-pixel positions.
-    // The input limit and direct step evaluation keep errors well below this tolerance.
+    // Periodic re-anchoring keeps errors well below this tolerance.
     return static_cast<int>(std::round(value + std::copysign(1e-10L, value)));
+}
+// DDA's successive fractional increments, with periodic re-anchoring
+// to prevent accumulated floating-point drift on unusually long lines.
+template<class Visitor>
+void walk(Point a, DDAParameters p, Visitor visit) {
+    long double x=a.x, y=a.y;
+    for(int i=0;i<=p.steps;++i) {
+        visit(i,x,y);
+        x+=p.xi; y+=p.yi;
+        if((i+1)%32==0) {
+            x=a.x+(i+1)*p.xi;
+            y=a.y+(i+1)*p.yi;
+        }
+    }
 }
 void printTrace(Point a, Point b, const Pixels& pixels) {
     auto p = parameters(a,b);
@@ -28,11 +42,10 @@ void printTrace(Point a, Point b, const Pixels& pixels) {
               << "dx=" << p.dx << ", dy=" << p.dy << ", steps=" << p.steps
               << ", x increment=" << p.xi << ", y increment=" << p.yi << '\n'
               << "Step\tCalculated x\tCalculated y\tPixel x\tPixel y\n";
-    for (int i=0; i<=p.steps; ++i) {
-        const long double x=a.x+i*p.xi, y=a.y+i*p.yi;
+    walk(a,p,[&](int i,long double x,long double y) {
         std::cout << i << '\t' << std::fixed << std::setprecision(3)
                   << x << '\t' << y << '\t' << pixels[i].x << '\t' << pixels[i].y << '\n';
-    }
+    });
     std::cout << std::defaultfloat << std::setprecision(6);
 }
 }
@@ -40,12 +53,9 @@ Pixels dda(Point a, Point b) {
     auto p = parameters(a,b);
     Pixels pixels;
     pixels.reserve(static_cast<std::size_t>(p.steps)+1);
-    // Evaluate the same DDA increments from the start to avoid accumulated
-    // floating-point error on long lines, especially at half-pixel ties.
-    for (int i=0; i<=p.steps; ++i) {
-        const long double x=a.x+i*p.xi, y=a.y+i*p.yi;
+    walk(a,p,[&](int,long double x,long double y) {
         pixels.push_back({roundPixel(x), roundPixel(y)});
-    }
+    });
     pixels.front()=a; pixels.back()=b;
     return pixels;
 }
