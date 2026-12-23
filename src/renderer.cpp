@@ -9,5 +9,4 @@ void raster::render(const Scene& scene) {
         for (Point p : layer.pixels) glVertex2i(p.x, p.y);
     }
     glEnd();
-    glutSwapBuffers();
 }
