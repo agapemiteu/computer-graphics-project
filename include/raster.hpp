@@ -21,6 +21,7 @@ Pixels perimeter(const Pixels& vertices, Algorithm algorithm);
 Pixels styled(const Pixels& path, Style style, int dash = 5, int gap = 3);
 
 Scene task1();
+Scene task1Custom();
 Scene task2();
 Scene task3();
 Scene task4();
