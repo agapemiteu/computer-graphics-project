@@ -32,7 +32,7 @@ The console prints calculations and comparison results. The graphics window auto
 
 ## Tests and report
 
-See [calculations and validation](docs/validation.md) for the manual tables, coordinate grids, expected results and screenshot checklist. Actual screenshots and computer-specific timings must be collected during the practical.
+See [calculations and validation](docs/validation.md) for the manual tables, coordinate grids and expected results. The [task-by-task evidence index](docs/task-evidence.md) links each task's worked record and available actual screenshots. Task 10's final integrated-menu screenshot is still needed.
 
 On Linux (GCC and FreeGLUT development libraries installed):
 
