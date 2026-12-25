@@ -48,11 +48,13 @@ Extract FreeGLUT somewhere permanent. In Code::Blocks, open **Settings → Compi
 
 The project already includes the `freeglut` and `opengl32` linker settings. If Windows reports that a FreeGLUT DLL is missing when you run the program, copy the matching DLL from FreeGLUT's `bin` folder beside the program in the project's `bin` folder.
 
-## 4. Build and run
+## Build and run
 
-1. In File Explorer, double-click `ComputerGraphics.cbp` in the extracted project folder. If asked, choose Code::Blocks.
-2. Wait for the project and its source files to appear in the left panel.
-3. Press **F9** (or choose **Build → Build and run**).
+After the project has opened in Code::Blocks:
+
+1. Check that **ComputerGraphics** and its source files appear in the left **Management** panel.
+2. Press **F9** (or choose **Build → Build and run**).
+3. Wait for the build to finish. A separate graphics window should appear.
 4. Click inside the graphics window before using the controls.
 
 ![Computer Graphics project open in Code::Blocks](docs/setup/evidence/codeblocks-project-open.webp)
