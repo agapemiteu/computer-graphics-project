@@ -47,9 +47,9 @@ This creates a `computer-graphics-project` folder containing the same files.
 
 The project includes OpenGL code that uses the header `<GL/freeglut.h>`. Code::Blocks and GCC do not include FreeGLUT, so it must be installed separately.
 
-1. Open the [official FreeGLUT website](https://freeglut.sourceforge.net/). Its download section links to Windows packages and installation options.
-2. Use the Windows package that matches your compiler. For this project, Code::Blocks with the bundled MinGW compiler means you need a **MinGW FreeGLUT package**, with the same 64-bit or 32-bit architecture as Code::Blocks.
-3. If you use MSYS2, install the UCRT64 package from the [MSYS2 FreeGLUT package page](https://packages.msys2.org/package/mingw-w64-ucrt-x86_64-freeglut). The package files are under the MSYS2 UCRT64 installation folder, usually `C:\msys64\ucrt64`.
+1. Open the [official FreeGLUT website](https://freeglut.sourceforge.net/) to see the project and its download information.
+2. For the MinGW compiler bundled with Code::Blocks, use the [Windows FreeGLUT development packages](https://www.transmissionzero.co.uk/software/freeglut-devel/). Download the **MinGW** package that matches your compiler's architecture (64-bit for the 64-bit Code::Blocks installer above). Do not choose an MSVC package for a MinGW compiler.
+3. Extract the package to a permanent location, for example `C:\\freeglut`. You should be able to find its `include`, `lib`, and `bin` folders.
 
 Keep the FreeGLUT folder somewhere permanent. Do not delete or move it after configuring Code::Blocks.
 
