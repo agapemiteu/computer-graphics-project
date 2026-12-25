@@ -14,12 +14,28 @@ If Code::Blocks says **“No compiler detected”**, open **Settings → Compile
 
 Download the [project ZIP](https://github.com/agapemiteu/computer-graphics-project/archive/refs/heads/main.zip), then:
 
-1. Right-click the downloaded ZIP and choose **Extract All…**.
-2. Choose a location you can find again, such as your **Documents** folder.
-3. Open the extracted folder. You should see `ComputerGraphics.cbp` and folders including `src` and `include`.
+1. Open your browser's **Downloads** list (often **Ctrl+J**) and choose **Show in folder** for the downloaded ZIP.
+2. In File Explorer, right-click the ZIP and choose **Extract All…**.
+3. In the extraction window, choose where to put the project (for example, **Documents**) and click **Extract**.
+4. When extraction finishes, File Explorer may open the new folder automatically. If it does not, open **Documents** (or the location you chose), then double-click the new folder, usually named `computer-graphics-project-main`.
+5. Inside that folder, locate `ComputerGraphics.cbp`. It should be alongside folders such as `src` and `include`. Do not open a `.cpp` file or the `src` folder.
 
 Keep the project extracted. Do not open or build it from inside the ZIP.
 
+### Open the project in Code::Blocks
+
+**If double-clicking works:** double-click `ComputerGraphics.cbp`. Code::Blocks should open and load the project.
+
+**If double-clicking does not open Code::Blocks:**
+
+1. Start **Code::Blocks** from the Windows Start menu.
+2. In Code::Blocks, choose **File → Open…**.
+3. In the file window, go to the folder you extracted. For example, open **Documents → computer-graphics-project-main**.
+4. Select `ComputerGraphics.cbp` (the project file), then click **Open**.
+5. If the file window does not show `.cbp` files, change the file type filter to **Code::Blocks project files** or **All files**.
+6. Wait for the project to load. In the left **Management** panel, expand **Projects** if needed; you should see **ComputerGraphics** and its source files.
+
+If Windows asks which app should open `.cbp`, choose **Code::Blocks**. If it is not listed, choose **More apps → Look for another app on this PC**, then browse to the Code::Blocks installation folder and select `codeblocks.exe`.
 ## 3. Install FreeGLUT
 
 FreeGLUT provides the graphics window used by this project. Download a **MinGW** package from the [Windows FreeGLUT packages page](https://www.transmissionzero.co.uk/software/freeglut-devel/). Choose the same architecture as Code::Blocks (64-bit if you installed the 64-bit MinGW version). Do not choose an MSVC package.
