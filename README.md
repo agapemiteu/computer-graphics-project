@@ -2,12 +2,93 @@
 
 One C++17 / OpenGL / FreeGLUT application implementing the lecturer's ten tasks.
 
-## Run on Windows
+## Getting the project ready on Windows
 
-1. Install Git and Code::Blocks with MinGW. Install the matching 64-bit or 32-bit FreeGLUT package.
-2. In Settings → Compiler → Search directories, add the FreeGLUT `include` directory under Compiler and its `lib` directory under Linker. The project links `freeglut` and `opengl32`.
-3. Make its matching runtime DLL (`freeglut.dll` or `libfreeglut.dll`) available via PATH or beside the executable in `bin`.
-4. Clone this repository, open `ComputerGraphics.cbp` in Code::Blocks, and press F9. To update an existing clone, first commit or stash your changes, then run `git switch main` and `git pull --ff-only`.
+This guide is for a first-time setup on Windows using Code::Blocks. You will need:
+
+- Code::Blocks with the GNU GCC/MinGW compiler.
+- The project files from this GitHub repository.
+- FreeGLUT, which provides the window and keyboard support used by the graphics program.
+
+### 1. Install Code::Blocks with the compiler
+
+1. Open the [official Code::Blocks downloads page](https://www.codeblocks.org/downloads/binaries/).
+2. In the Windows section, choose the **64-bit MinGW setup** named `codeblocks-25.03mingw-setup.exe`. This installer includes Code::Blocks and the GNU compiler tools. The regular installer without `mingw` may leave you with no compiler.
+3. If the official page sends you to dAppCDN, use the [Code::Blocks 25.03 MinGW download page](https://dappcdn.com/download/devtools/code-blocks?get=codeblocks-25.03mingw-setup.exe). Choose the same file name there.
+4. Run the downloaded installer. Keep the default components selected and finish the installation.
+5. Open Code::Blocks. If it asks which compiler to use, select **GNU GCC Compiler** and confirm.
+
+If Code::Blocks is already installed but reports **“No compiler detected”**, open **Settings → Compiler → Toolchain executables**, select **GNU GCC Compiler**, then click **Auto-detect**. The compiler installation folder should be found automatically. If it is not found, install the MinGW version from step 2, then try Auto-detect again.
+
+### 2. Download the project
+
+You can either download a ZIP or clone with Git. For classmates who are new to Git, the ZIP is the simpler choice.
+
+**ZIP method**
+
+1. Download the [project ZIP from GitHub](https://github.com/agapemiteu/computer-graphics-project/archive/refs/heads/main.zip).
+2. When the download finishes, right-click the ZIP and choose **Extract All…**.
+3. Pick a folder you can find again, such as `Documents\computer-graphics-project`, and extract it.
+4. Open the extracted folder. You should see `ComputerGraphics.cbp`, plus the `src`, `include`, `docs`, and other project folders.
+
+Do not try to build the project while it is still inside the ZIP. Code::Blocks needs the full extracted folder because the project file refers to source and header files beside it.
+
+**Git method (optional)**
+
+If Git is installed, open PowerShell in the folder where you keep projects and run:
+
+```powershell
+git clone https://github.com/agapemiteu/computer-graphics-project.git
+```
+
+This creates a `computer-graphics-project` folder containing the same files.
+
+### 3. Install FreeGLUT
+
+The project includes OpenGL code that uses the header `<GL/freeglut.h>`. Code::Blocks and GCC do not include FreeGLUT, so it must be installed separately.
+
+1. Open the [official FreeGLUT website](https://freeglut.sourceforge.net/) to see the project and its download information.
+2. For the MinGW compiler bundled with Code::Blocks, use the [Windows FreeGLUT development packages](https://www.transmissionzero.co.uk/software/freeglut-devel/). Download the **MinGW** package that matches your compiler's architecture (64-bit for the 64-bit Code::Blocks installer above). Do not choose an MSVC package for a MinGW compiler.
+3. Extract the package to a permanent location, for example `C:\\freeglut`. You should be able to find its `include`, `lib`, and `bin` folders.
+
+Keep the FreeGLUT folder somewhere permanent. Do not delete or move it after configuring Code::Blocks.
+
+### 4. Point Code::Blocks to FreeGLUT
+
+If your FreeGLUT package has `include`, `lib`, and `bin` folders, add its paths in Code::Blocks:
+
+1. Open **Settings → Compiler…** and select **GNU GCC Compiler**.
+2. Open the **Search directories** tab, then the **Compiler** subtab. Click **Add** and choose FreeGLUT's `include` folder. It should be the folder that contains the `GL` subfolder.
+3. Still in **Search directories**, open the **Linker** subtab. Click **Add** and choose the matching architecture's FreeGLUT `lib` folder.
+4. Click **OK** to save.
+
+The project file already asks the linker for `freeglut` and `opengl32`; you should not need to add those again to the project.
+
+The matching FreeGLUT runtime DLL must also be available when the program starts. Copy the DLL supplied with your package from its `bin` folder beside the built program in `bin\`, or add the DLL's folder to your Windows PATH. Use a DLL with the same architecture as your compiler and program.
+
+### 5. Open and run the project
+
+1. In File Explorer, open the folder you extracted or cloned.
+2. Double-click `ComputerGraphics.cbp`. If Windows asks which app to use, choose Code::Blocks.
+3. Wait for Code::Blocks to load the project. The left panel should show the project and its source files.
+4. Press **F9** (Build and Run). You can also use **Build → Build and run**.
+5. A separate dark graphics window should open. Click inside that graphics window before using its keyboard controls.
+
+Here is a real screenshot of the project open in Code::Blocks:
+
+![Computer Graphics project open in Code::Blocks](docs/setup/evidence/codeblocks-project-open.webp)
+
+If the window opens but looks empty, press **1** for the first demonstration or right-click inside the graphics window to open the full task menu. The console window prints calculations and input prompts; it may be behind the graphics window, so bring it forward if you need to read it.
+
+### Common setup errors
+
+| What you see | What to check |
+|---|---|
+| “No compiler detected” | In **Settings → Compiler → Toolchain executables**, select **GNU GCC Compiler** and click **Auto-detect**. Install the MinGW Code::Blocks package if it still cannot find GCC. |
+| `GL/freeglut.h: No such file or directory` | The FreeGLUT **Compiler** search path must point to the `include` folder containing `GL\freeglut.h`. |
+| “undefined reference” mentioning `glut` or `freeglut` | Check that the FreeGLUT **Linker** search path points to the matching MinGW library folder and that you used a MinGW package, not an MSVC package. |
+| The program says a FreeGLUT DLL is missing | Put the matching FreeGLUT DLL beside the executable in `bin\`, or add its folder to PATH. Check that both are 64-bit or both are 32-bit. |
+| The graphics window is open but blank | Click the graphics window, press **1**, or right-click and choose a task. Check the console window for a prompt or error message. |
 
 ## Use the application
 
@@ -32,7 +113,7 @@ The console prints calculations and comparison results. The graphics window auto
 
 ## Tests and report
 
-See [calculations and validation](docs/validation.md) for the manual tables, coordinate grids, expected results and screenshot checklist. Actual screenshots and computer-specific timings must be collected during the practical.
+See [calculations and validation](docs/validation.md) for the manual tables, coordinate grids and expected results. Actual screenshots and computer-specific timings should be collected during the practical.
 
 On Linux (GCC and FreeGLUT development libraries installed):
 
